@@ -28,7 +28,7 @@ Two ways to open the sheet from the current card:
 | finger tap on the image | lightbox, as before |
 
 With several images, the sheet shows the one currently displayed in the carousel. A card without
-an image opens a blank sheet.
+an image opens a blank sheet. A generated exercise replaces the image — see [exercises.md](./exercises.md).
 
 ## The sheet
 

@@ -40,6 +40,18 @@
 
 .f-aide { position: absolute; z-index: 1; bottom: 18px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 140px); padding: 10px 16px; border-radius: 10px; background: #211757; font-size: 14px; line-height: 1.4; text-align: center; pointer-events: none; }
 
+/* Exercice généré : niveau en haut, commandes en bas */
+.f-niveau { display: flex; align-items: center; gap: 2px; margin-right: auto; }
+.f-niveau .f-btn { background: #3a2b86; font-size: 24px; line-height: 1; }
+.f-niveau div { width: 150px; text-align: center; line-height: 1.2; }
+.f-niveau b { display: block; font-size: 16px; }
+.f-niveau small { font-size: 13px; color: #cdc4ff; }
+.f-pied { position: absolute; z-index: 2; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px; border-radius: 12px; background: #2b1f6b; white-space: nowrap; }
+.f-pied .f-btn[aria-pressed=true] { background: #5a4aaa; }
+.f-pied .f-reponse { min-width: 150px; background: #b4a8ff; color: #211757; font-weight: bold; }
+.f-pied ~ .f-aide { bottom: 76px; }
+@media (max-width: 600px) { .f-barre { flex-wrap: wrap; } .f-pied { left: 64px; right: 6px; transform: none; flex-wrap: wrap; } }
+
 /* Bouton sur la carte courante */
 .dessiner-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 16px); min-height: 44px; margin: 8px; border: 0; border-radius: 8px; background: #b4a8ff; color: #211757; font: bold 15px sans-serif; cursor: pointer; touch-action: manipulation; }
 .dessiner-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

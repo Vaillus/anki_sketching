@@ -491,7 +491,7 @@ function buildCurrentCardRow(card) {
         let auStylet = false;
         reviewerImg.addEventListener('pointerdown', e => { auStylet = e.pointerType === 'pen'; });
         reviewerImg.addEventListener('click', () => {
-            if (auStylet && Dessin.estTablette()) {
+            if (auStylet && (card.exercise || Dessin.estTablette())) {
                 ouvrirFeuille(card, parseInt(imageSection.dataset.imgIndex));
                 return;
             }
@@ -530,11 +530,11 @@ function buildCurrentCardRow(card) {
         badge.after(imageSection);
     }
 
-    if (Dessin.estTablette()) {
+    if (card.exercise || Dessin.estTablette()) {
         const drawBtn = document.createElement('button');
         drawBtn.type = 'button';
         drawBtn.className = 'dessiner-btn';
-        drawBtn.innerHTML = `${Dessin.icone('crayon')}Dessiner`;
+        drawBtn.innerHTML = `${Dessin.icone('crayon')}${card.exercise ? "Faire l'exercice" : 'Dessiner'}`;
         drawBtn.addEventListener('click', () => {
             const section = cardEl.querySelector('.current-card-images');
             ouvrirFeuille(card, section ? parseInt(section.dataset.imgIndex) : 0);
@@ -715,14 +715,35 @@ function drawConnectors(container) {
 
 
 /** Ouvre la feuille de dessin (dessin.js) sur l'image affichée de la carte. */
+/** Exercices générés : clé en base → constructeur (voir specs/exercises.md). */
+const EXERCICES = { 'suite-de-boites': SuiteDeBoites };
+
+/** Enregistre le niveau ; renvoie false si le serveur ne l'a pas pris. */
+async function enregistrerNiveau(card, level) {
+    card.level = level;
+    try {
+        const res = await fetch('/card_level', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ card_id: card.card_id, level }),
+        });
+        return res.ok;
+    } catch (err) {
+        console.error('practice: card_level failed', err);
+        return false;
+    }
+}
+
 function ouvrirFeuille(card, indexImage) {
+    const Exercice = EXERCICES[card.exercise];
     const enTexte = document.createElement('div');
     enTexte.innerHTML = Object.values(card.texts || {}).join('\n\n');
     Dessin.ouvrir({
         id: card.card_id,
         indexImage,
         texte: enTexte.textContent.trim() || '(sans texte)',
-        image: (card.images || [])[indexImage],
+        image: Exercice ? undefined : (card.images || [])[indexImage],
+        exercice: Exercice && new Exercice({ id: card.card_id, niveau: card.level, changerNiveau: n => enregistrerNiveau(card, n) }),
         intervalle: clampInterval(card.interval || 1),
         max: MAX_INTERVAL,
         presets: CHANGE_PRESETS,

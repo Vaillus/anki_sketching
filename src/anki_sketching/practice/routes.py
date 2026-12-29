@@ -24,12 +24,12 @@ templates = Jinja2Templates(directory=str(templates_dir))
 router = APIRouter()
 
 _COLS = ("card_id, is_new, due_date, interval,"
-         " texts_json, image_filenames_json, tags_json")
+         " texts_json, image_filenames_json, tags_json, exercise, level")
 
 
 def _build_card(row: tuple, images_dir: Path) -> dict:
     (card_id, is_new, _due_date, interval,
-     texts_json, image_filenames_json, tags_json) = row
+     texts_json, image_filenames_json, tags_json, exercise, level) = row
 
     texts = json.loads(texts_json) if texts_json else {}
     image_filenames = json.loads(image_filenames_json) if image_filenames_json else []
@@ -48,6 +48,8 @@ def _build_card(row: tuple, images_dir: Path) -> dict:
         # La colonne d'ease en a besoin pour libeller Maintain et amorcer l'éditeur
         # Change. Sans elle le front lisait `card.interval || 1` et affichait 1 partout.
         "interval": interval or 0,
+        "exercise": exercise,
+        "level": level or 1,
     }
 
 

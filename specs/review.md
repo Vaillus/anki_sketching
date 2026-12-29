@@ -176,6 +176,9 @@ preview label, and moves the `.active` highlight onto the matching preset:
 On a tablet, the current card also has a **Dessiner** button that opens a full-screen drawing
 sheet, from which the card can be answered. See [drawing.md](./drawing.md).
 
+A card can also carry a generated exercise with levels, independent of its interval. See
+[exercises.md](./exercises.md).
+
 ### Keyboard shortcuts (Practice)
 
 | Key | Effect |

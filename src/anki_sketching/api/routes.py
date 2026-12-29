@@ -208,10 +208,10 @@ def _card_from_db_row(row: tuple, images_dir) -> dict:
     """Construit un dict carte depuis une row de la table cards.
 
     Row: (card_id, is_new, due_date, interval,
-          texts_json, image_filenames_json, tags_json)
+          texts_json, image_filenames_json, tags_json, exercise, level)
     """
     (card_id, is_new, due_date, interval,
-     texts_json, image_filenames_json, tags_json) = row
+     texts_json, image_filenames_json, tags_json, exercise, level) = row
 
     texts = json.loads(texts_json) if texts_json else {}
     image_filenames = json.loads(image_filenames_json) if image_filenames_json else []
@@ -232,11 +232,13 @@ def _card_from_db_row(row: tuple, images_dir) -> dict:
         "type_label": "New" if is_new_bool else "Review",
         "due_display": _due_display_from_db(is_new_bool, due_date),
         "interval": interval or 0,
+        "exercise": exercise,
+        "level": level or 1,
     }
 
 
 _CARDS_COLS = ("card_id, is_new, due_date, interval,"
-               " texts_json, image_filenames_json, tags_json")
+               " texts_json, image_filenames_json, tags_json, exercise, level")
 
 
 @router.post("/get_cards_by_ids")
@@ -566,6 +568,30 @@ async def get_blocking_cards():
 
 
 # ── Local cards ───────────────────────────────────────────────────────────
+
+
+@router.post("/card_level")
+async def card_level_endpoint(request: Request):
+    """Enregistre le niveau d'une carte à exercice généré (voir specs/exercises.md)."""
+    data = await request.json()
+    card_id, level = data.get("card_id"), data.get("level")
+    if card_id is None or type(level) is not int or not 1 <= level <= 20:
+        return JSONResponse(
+            {"success": False, "error": "card_id et level (entier de 1 à 20) sont requis"},
+            status_code=400,
+        )
+    conn = get_cards_db_conn()
+    try:
+        row = conn.execute("SELECT exercise FROM cards WHERE card_id = ?", (str(card_id),)).fetchone()
+        if row is None:
+            return JSONResponse({"success": False, "error": "Carte introuvable"}, status_code=404)
+        if row[0] is None:
+            return JSONResponse({"success": False, "error": "Cette carte n'a pas de niveau"}, status_code=400)
+        conn.execute("UPDATE cards SET level = ? WHERE card_id = ?", (level, str(card_id)))
+        conn.commit()
+    finally:
+        conn.close()
+    return JSONResponse({"success": True, "level": level})
 
 
 @router.post("/create_local_card")

@@ -25,7 +25,9 @@ CREATE TABLE IF NOT EXISTS cards (
     is_blocking BOOLEAN NOT NULL DEFAULT 0,
     is_blocked BOOLEAN NOT NULL DEFAULT 0,
     topo_depth INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT
+    created_at TEXT,
+    exercise TEXT,
+    level INTEGER
 );
 """
 
@@ -55,6 +57,8 @@ def migrate_cards_db(conn: sqlite3.Connection) -> None:
         ("created_at", "TEXT"),
         ("topo_depth", "INTEGER NOT NULL DEFAULT 0"),
         ("tags_json", "TEXT"),
+        ("exercise", "TEXT"),
+        ("level", "INTEGER"),
     ]
     for col_name, col_def in add_migrations:
         if col_name not in existing:

@@ -24,10 +24,11 @@ const estTablette = () => navigator.maxTouchPoints > 1 && Math.min(screen.width,
 
 /**
  * Ouvre la feuille. `image` peut manquer : la feuille est alors blanche.
+ * `exercice` remplace l'image par un modèle dessiné, avec ses propres boutons (voir specs/exercises.md).
  * `noter(action, jours)` renvoie (une promesse de) false si la note n'a pas pu être
  * enregistrée : le dessin est alors conservé.
  */
-function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, noter }) {
+function ouvrir({ id, indexImage = 0, texte, image, exercice, intervalle, max, presets, noter }) {
   const f = document.createElement('div');
   f.className = 'feuille';
   f.setAttribute('role', 'dialog');
@@ -35,7 +36,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
   f.innerHTML = `
     <div class="f-barre">
       <button class="f-btn" data-a="fermer">← Cartes</button>
-      <button class="f-btn f-titre" data-a="texte" aria-expanded="false"></button>
+      ${exercice ? exercice.barre : ''}<button class="f-btn f-titre" data-a="texte" aria-expanded="false"></button>
       <button class="f-btn" data-a="annuler" aria-label="Annuler">${icone('annuler')}</button>
       <button class="f-btn" data-a="retablir" aria-label="Rétablir">${icone('retablir')}</button>
       <button class="f-btn" data-a="modele" aria-expanded="false">${icone('image')}Modèle</button>
@@ -56,7 +57,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
       </div>
     </div>
     <div class="f-zone">
-      <img alt="" draggable="false"><canvas></canvas><div class="f-rond" hidden></div>
+      <img alt="" draggable="false"><canvas class="f-modele"></canvas><canvas class="f-encre"></canvas>${exercice ? exercice.pied : ''}<div class="f-rond" hidden></div>
       <div class="f-outils" role="toolbar" aria-label="Outils">
         <button data-o="crayon" aria-label="Crayon">${icone('crayon')}</button>
         <button data-o="gomme" aria-label="Gomme">${icone('gomme')}</button><hr>
@@ -71,18 +72,28 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
   $('.f-titre').textContent = texte;
   $('.f-texte').textContent = texte;
   $('[data-a=modele]').hidden = !image;
-  const zone = $('.f-zone'), img = $('img'), cv = $('canvas'), rond = $('.f-rond'), aide = $('.f-aide');
+  $('.f-titre').hidden = !!exercice;
+  if (exercice) $('.f-aide').innerHTML = exercice.aide;
+  const zone = $('.f-zone'), img = $('img'), cm = $('.f-modele'), cv = $('.f-encre'), rond = $('.f-rond'), aide = $('.f-aide');
   const ctx = cv.getContext('2d');
 
   // d : le dessin (gardé si on ferme sans noter). v : la vue, écran = feuille × z + (x, y).
   const cle = `${id}#${indexImage}`;
-  const d = brouillons.get(cle) || { traits: [], refaits: [], cadre: null, modele: null, dx: 0, dy: 0, opacite: 100 };
+  let d = brouillons.get(cle) || { traits: [], refaits: [], cadre: null, modele: null, dx: 0, dy: 0, opacite: 100 };
   brouillons.set(cle, d);
   const v = { x: 0, y: 0, z: 1 };
   let outil = 'crayon', taille = 1, tailleGomme = 2, couleur = 0, bouger = false, jours = intervalle, dpr = 1, L = 0, H = 0;
 
   // ── Rendu ──
-  const placer = () => { if (d.modele) img.style.cssText = `width:${d.modele.l}px;height:${d.modele.h}px;opacity:${d.opacite / 100};transform:translate(${v.x + (d.modele.x + d.dx) * v.z}px,${v.y + (d.modele.y + d.dy) * v.z}px) scale(${v.z})`; };
+  const placer = () => {
+    if (exercice && d.cadre) {
+      const g = cm.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cm.width, cm.height);
+      g.setTransform(dpr * v.z, 0, 0, dpr * v.z, dpr * v.x, dpr * v.y);
+      exercice.dessiner(g, d.cadre);
+    }
+    if (d.modele) img.style.cssText = `width:${d.modele.l}px;height:${d.modele.h}px;opacity:${d.opacite / 100};transform:translate(${v.x + (d.modele.x + d.dx) * v.z}px,${v.y + (d.modele.y + d.dy) * v.z}px) scale(${v.z})`;
+  };
   const pinceau = t => {
     ctx.globalCompositeOperation = t.gomme ? 'destination-out' : 'source-over';
     ctx.strokeStyle = ctx.fillStyle = t.gomme ? '#000' : t.couleur;
@@ -121,6 +132,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
     $('[data-a=bouger]').setAttribute('aria-pressed', bouger);
     $('.f-pas b').textContent = jours + 'j';
     $('#f-opacite').value = d.opacite;
+    exercice?.etat(f);
   };
   const recadrer = () => {
     if (!d.cadre) return;
@@ -130,7 +142,8 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
   };
   const dimensionner = () => {
     L = zone.clientWidth; H = zone.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
-    cv.width = L * dpr; cv.height = H * dpr;
+    for (const c of [cm, cv]) { c.width = L * dpr; c.height = H * dpr; }
+    if (exercice && !d.traits.length) d.cadre = null;   // rien de dessiné : on s'adapte à la nouvelle forme
     if (!d.cadre && !image) d.cadre = { l: L, h: H };
     if (!d.cadre && img.naturalWidth) {
       // Le modèle d'un côté, du papier libre de l'autre : à droite en paysage, dessous en portrait.
@@ -169,7 +182,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
   const retablir = () => { if (d.refaits.length) { d.traits.push(d.refaits.pop()); rendre(); etat(); } };
 
   zone.addEventListener('pointerdown', e => {
-    if (e.target.closest('.f-outils')) return;
+    if (e.target.closest('.f-outils, .f-pied')) return;
     e.preventDefault(); aide.hidden = true; panneau(null);
     if (e.pointerType === 'touch') {
       // Paume : tout contact pendant ou juste après le stylet est ignoré.
@@ -244,7 +257,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
   zone.addEventListener('pointerup', lever);
   zone.addEventListener('pointercancel', lever);
   // Safari : sans cela, la loupe, la sélection et le défilement se déclenchent sous le stylet.
-  for (const n of ['touchstart', 'touchmove']) zone.addEventListener(n, e => { if (!e.target.closest('.f-outils')) e.preventDefault(); }, { passive: false });
+  for (const n of ['touchstart', 'touchmove']) zone.addEventListener(n, e => { if (!e.target.closest('.f-outils, .f-pied')) e.preventDefault(); }, { passive: false });
   f.addEventListener('contextmenu', e => e.preventDefault());
   f.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -253,8 +266,8 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
     f.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== nom; $(`[data-a=${p.dataset.p}]`).setAttribute('aria-expanded', !p.hidden); });
   }
   const basculer = nom => panneau($(`[data-p=${nom}]`).hidden ? nom : null);
-  const quitter = () => { ro.disconnect(); removeEventListener('keydown', clavier, true); f.remove(); };
-  const repondre = async (action, j) => { quitter(); if (await noter(action, j) !== false) oublier(id); };
+  const quitter = () => { exercice?.fermer(); ro.disconnect(); removeEventListener('keydown', clavier, true); f.remove(); };
+  const repondre = async (action, j) => { quitter(); if (await noter(action, j) !== false) { oublier(id); exercice?.oublier(); } };
   const actions = {
     fermer: quitter, annuler, retablir,
     texte: () => basculer('texte'), modele: () => basculer('modele'), change: () => basculer('change'),
@@ -271,6 +284,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
     if (c) { couleur = +c; outil = 'crayon'; bouger = false; }
     if (j) jours = +j;
     if (a) actions[a]();
+    if (b.dataset.x) { panneau(null); exercice.agir(b.dataset.x); }
     if (f.isConnected) etat();
   });
   $('#f-opacite').addEventListener('input', e => { d.opacite = +e.target.value; placer(); });
@@ -285,6 +299,12 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
   if (image) img.src = image; else img.hidden = true;
   ro.observe(zone);
   if (d.traits.length) aide.hidden = true;
+  exercice?.ouvrir({
+    placer, etat, dessin: () => d,
+    /** Change le dessin en cours ; sans argument, une feuille neuve. */
+    remplacer: neuf => { d = neuf || { traits: [], refaits: [], cadre: null, modele: null, dx: 0, dy: 0, opacite: 100 }; brouillons.set(cle, d); aide.hidden = true; if (L) dimensionner(); },
+    dire: texte => { aide.textContent = texte; aide.hidden = false; clearTimeout(vider.t); vider.t = setTimeout(() => { aide.hidden = true; }, 4000); },
+  });
   etat();
 }
 /** Vrai si une feuille est ouverte ou si un dessin non noté serait perdu au rechargement. */

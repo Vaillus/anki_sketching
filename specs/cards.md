@@ -38,7 +38,9 @@ CREATE TABLE cards (
     is_blocking          BOOLEAN NOT NULL DEFAULT 0,    -- computed
     is_blocked           BOOLEAN NOT NULL DEFAULT 0,    -- computed
     topo_depth           INTEGER NOT NULL DEFAULT 0,    -- computed
-    created_at           TEXT                           -- only set for local cards
+    created_at           TEXT,                          -- only set for local cards
+    exercise             TEXT,                          -- generated exercise key, see exercises.md
+    level                INTEGER                        -- its current level, set by the user
 );
 ```
 
@@ -135,6 +137,7 @@ Note: `get_local_card` reads from the unified `cards` table — there is no sepa
 | `POST /create_local_card` | Body: `{front_text, back_text, image_filename?, tags?}`. Returns the created card. |
 | `POST /update_card` | Updates `texts_json`, `tags_json`, and optionally `image_filenames_json` on any card (Anki or local). |
 | `POST /update_local_card` | Same as above but with input shape matching the local-card modal. |
+| `POST /card_level` | Sets the level of a generated-exercise card. See [exercises.md](./exercises.md). |
 | `POST /upload_image` | Multipart upload. Returns `{filename, path}`. |
 | `POST /delete_local_card` | Deletes a local card and its images. Rejects Anki card IDs. |
 
