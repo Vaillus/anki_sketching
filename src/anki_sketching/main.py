@@ -64,6 +64,20 @@ async def basic_auth_middleware(request: Request, call_next):
         headers={"WWW-Authenticate": 'Basic realm="anki-sketching"'},
     )
 
+
+@app.middleware("http")
+async def revalidate_frontend(request: Request, call_next):
+    """Fait revérifier pages, JS et CSS à chaque ouverture (304 si rien n'a changé).
+
+    Sans cet en-tête, Safari peut servir une ancienne version après un déploiement.
+    Les images gardent le cache par défaut.
+    """
+    response = await call_next(request)
+    if not request.url.path.startswith("/static/images/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 # Monte les fichiers statiques. /static/images doit être enregistré avant /static
 # pour que les images (sur le volume) court-circuitent le mount général (sur l'image).
 images_dir = get_images_dir()

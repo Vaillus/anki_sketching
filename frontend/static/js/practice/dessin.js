@@ -260,5 +260,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
   if (d.traits.length) aide.hidden = true;
   etat();
 }
-window.Dessin = { ouvrir, estTablette, icone };
+/** Vrai si une feuille est ouverte ou si un dessin non noté serait perdu au rechargement. */
+const enCours = () => !!document.querySelector('.feuille') || [...brouillons.values()].some(d => d.traits.length);
+window.Dessin = { ouvrir, estTablette, icone, enCours };
 }

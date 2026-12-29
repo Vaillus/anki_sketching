@@ -1,6 +1,7 @@
 """
 Routes pour le dashboard de practice (/practice).
 """
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -50,12 +51,35 @@ def _build_card(row: tuple, images_dir: Path) -> dict:
     }
 
 
+def _frontend_version() -> str:
+    """Empreinte des fichiers de la page : change à chaque déploiement qui y touche."""
+    frontend = templates_dir.parent
+    files = [
+        templates_dir / "practice.html",
+        *sorted((frontend / "static" / "js" / "practice").glob("*.js")),
+        *(frontend / "static" / "css" / name for name in ("practice.css", "dessin.css")),
+    ]
+    digest = hashlib.sha256()
+    for path in files:
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
 @router.get("/practice")
 async def practice(request: Request):
     return templates.TemplateResponse(
         "practice.html",
-        {"request": request, "max_interval": MAX_INTERVAL_DAYS},
+        {
+            "request": request,
+            "max_interval": MAX_INTERVAL_DAYS,
+            "version": _frontend_version(),
+        },
     )
+
+
+@router.get("/practice/version")
+async def practice_version():
+    return {"version": _frontend_version()}
 
 
 @router.get("/practice/card/{card_id}/context")

@@ -804,6 +804,27 @@ document.addEventListener('keydown', e => {
     }
 });
 
+// ── Mise à jour ───────────────────────────────────────────────────────────────
+
+/**
+ * Un onglet laissé ouvert sur l'iPad garde l'ancienne version après un déploiement.
+ * Au retour sur la page, on la recharge si elle a changé, sauf si un dessin serait perdu.
+ */
+async function rechargerSiNouvelleVersion() {
+    if (document.visibilityState !== 'visible' || Dessin.enCours()) return;
+    try {
+        const res = await fetch('/practice/version', { cache: 'no-store' });
+        if (!res.ok) return;
+        const { version } = await res.json();
+        if (version !== window.PRACTICE_VERSION && !Dessin.enCours()) location.reload();
+    } catch (err) {
+        // Hors ligne : on garde la page telle quelle.
+    }
+}
+
+document.addEventListener('visibilitychange', rechargerSiNouvelleVersion);
+window.addEventListener('pageshow', e => { if (e.persisted) rechargerSiNouvelleVersion(); });
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {

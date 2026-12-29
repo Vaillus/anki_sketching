@@ -203,6 +203,16 @@ After `POST /review_card`:
 
 The card's tile disappears from the grid (because the next-due-date is now in the future), and any newly-unblocked descendants appear (because `compute_blocking_states` was called server-side).
 
+## Picking up a new version
+
+A tab left open on the iPad would otherwise keep running the old page after a deployment.
+
+- Every response except card images carries `Cache-Control: no-cache`, so the browser revalidates
+  pages, JS and CSS each time (304 when unchanged).
+- `GET /practice/version` returns a hash of the page's own files, also injected in the page. When
+  the tab becomes visible again, the page compares the two and reloads if they differ, unless a
+  [drawing](./drawing.md) that has not been answered would be lost.
+
 ## Due cards query
 
 `GET /due_cards` returns the queue. The query is in `api/routes.py::get_due_cards`:
