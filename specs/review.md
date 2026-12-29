@@ -171,6 +171,11 @@ preview label, and moves the `.active` highlight onto the matching preset:
 
 **Escape** closes the editor and restores the `Change` button.
 
+### Drawing on a card (tablet)
+
+On a tablet, the current card also has a **Dessiner** button that opens a full-screen drawing
+sheet, from which the card can be answered. See [drawing.md](./drawing.md).
+
 ### Keyboard shortcuts (Practice)
 
 | Key | Effect |
@@ -197,6 +202,16 @@ After `POST /review_card`:
 3. Otherwise clear `selectedCardId` and show "Sélectionne une carte" in the right pane.
 
 The card's tile disappears from the grid (because the next-due-date is now in the future), and any newly-unblocked descendants appear (because `compute_blocking_states` was called server-side).
+
+## Picking up a new version
+
+A tab left open on the iPad would otherwise keep running the old page after a deployment.
+
+- Every response except card images carries `Cache-Control: no-cache`, so the browser revalidates
+  pages, JS and CSS each time (304 when unchanged).
+- `GET /practice/version` returns a hash of the page's own files, also injected in the page. When
+  the tab becomes visible again, the page compares the two and reloads if they differ, unless a
+  [drawing](./drawing.md) that has not been answered would be lost.
 
 ## Due cards query
 

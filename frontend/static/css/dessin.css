@@ -1,0 +1,45 @@
+/* Feuille de dessin plein écran, ouverte depuis une carte de Practice. */
+.feuille { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; background: #fff; color: #f1eeff;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+.feuille button { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.feuille button:focus-visible, .dessiner-btn:focus-visible { outline: 3px solid #b4a8ff; outline-offset: 2px; }
+.feuille svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+.f-barre { position: relative; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #2b1f6b; border-bottom: 1px solid #3a2b86; flex: none; }
+.f-btn { height: 44px; min-width: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; }
+.f-btn:active, .f-btn[aria-expanded=true] { background: #3a2b86; }
+.f-btn:disabled { opacity: .3; }
+.f-btn.f-titre { flex: 1; min-width: 0; display: block; font-size: 15px; font-weight: bold; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-btn[hidden], .f-zone img[hidden] { display: none; }
+.f-note { height: 44px; padding: 0 12px; border: 0; border-radius: 8px; font-weight: bold; font-size: 14px; white-space: nowrap; }
+.f-note small { font-weight: normal; opacity: .9; margin-left: 4px; font-size: 13px; }
+
+.f-zone { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #fff; touch-action: none; cursor: crosshair; }
+.f-zone img, .f-zone canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.f-zone img { max-width: none; }
+.f-zone canvas { width: 100%; height: 100%; }
+.f-rond { position: absolute; left: 0; top: 0; border: 1.5px solid #5a4aaa; border-radius: 50%; pointer-events: none; }
+
+.f-outils { position: absolute; z-index: 2; left: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; padding: 5px; border-radius: 14px; background: #2b1f6b; box-shadow: 0 3px 14px #21175740; }
+.f-outils button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; display: grid; place-items: center; }
+.f-outils button[aria-pressed=true] { background: #5a4aaa; }
+.f-outils hr { width: 28px; margin: 3px auto; border: 0; border-top: 1px solid #5a4aaa; }
+.f-outils i { display: block; border-radius: 50%; background: #f1eeff; }
+.f-outils i.couleur { width: 24px; height: 24px; border: 2px solid #f1eeff; }
+
+.f-panneau { position: absolute; z-index: 4; top: calc(100% + 6px); right: 10px; width: 270px; padding: 14px; border-radius: 12px; background: #2b1f6b; border: 1px solid #5a4aaa; box-shadow: 0 6px 24px #21175760; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.f-panneau[hidden], .f-rond[hidden], .f-aide[hidden] { display: none; }
+.f-panneau input { width: 100%; height: 32px; accent-color: #b4a8ff; touch-action: none; }
+.f-panneau .f-btn { background: #3a2b86; }
+.f-panneau .f-btn[aria-pressed=true] { background: #b4a8ff; color: #211757; }
+.f-texte { left: 10px; right: auto; width: min(560px, calc(100% - 20px)); max-height: 60vh; overflow-y: auto; touch-action: pan-y; white-space: pre-wrap; line-height: 1.5; font-size: 15px; }
+.f-pas { display: flex; align-items: center; justify-content: space-between; }
+.f-pas b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.f-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.f-panneau .ok { background: #2980b9; font-weight: bold; }
+
+.f-aide { position: absolute; z-index: 1; bottom: 18px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 140px); padding: 10px 16px; border-radius: 10px; background: #211757; font-size: 14px; line-height: 1.4; text-align: center; pointer-events: none; }
+
+/* Bouton sur la carte courante */
+.dessiner-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 16px); min-height: 44px; margin: 8px; border: 0; border-radius: 8px; background: #b4a8ff; color: #211757; font: bold 15px sans-serif; cursor: pointer; touch-action: manipulation; }
+.dessiner-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

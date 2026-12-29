@@ -96,7 +96,7 @@ Unchanged. Sits at the top of grid view and wraps to multiple rows as needed. Pi
 ## Out of scope (v1)
 
 - Landscape phone layout (uses the same media query — a phone in landscape that exceeds 600px gets the desktop layout, by design)
-- Tablet-specific layout
+- Tablet-specific layout (tablets keep the desktop layout, plus the drawing sheet — see [drawing.md](./drawing.md))
 - Editor on phone in any form
 - Parents/children context inside card view
 - Swipe gestures (header back button only)

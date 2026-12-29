@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Practice — Anki Sketching</title>
-    <link rel="stylesheet" href="/static/css/practice.css">
+    <link rel="stylesheet" href="/static/css/practice.css?v={{ version }}">
+    <link rel="stylesheet" href="/static/css/dessin.css?v={{ version }}">
 </head>
 <body data-view="grid">
 
@@ -26,7 +27,8 @@
         </div>
     </div>
 
-    <script>window.MAX_INTERVAL = {{ max_interval }};</script>
-    <script src="/static/js/practice/main.js"></script>
+    <script>window.MAX_INTERVAL = {{ max_interval }}; window.PRACTICE_VERSION = "{{ version }}";</script>
+    <script src="/static/js/practice/dessin.js?v={{ version }}"></script>
+    <script src="/static/js/practice/main.js?v={{ version }}"></script>
 </body>
 </html>
