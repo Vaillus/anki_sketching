@@ -487,7 +487,14 @@ function buildCurrentCardRow(card) {
         reviewerImg.src = images[0];
         reviewerImg.className = 'reviewer-image';
         reviewerImg.alt = '';
+        // Sur tablette, toucher l'image au stylet ouvre la feuille ; au doigt, la lightbox.
+        let auStylet = false;
+        reviewerImg.addEventListener('pointerdown', e => { auStylet = e.pointerType === 'pen'; });
         reviewerImg.addEventListener('click', () => {
+            if (auStylet && Dessin.estTablette()) {
+                ouvrirFeuille(card, parseInt(imageSection.dataset.imgIndex));
+                return;
+            }
             openLightbox(images, parseInt(imageSection.dataset.imgIndex));
         });
 
@@ -521,6 +528,18 @@ function buildCurrentCardRow(card) {
 
         const badge = cardEl.querySelector('.context-mini-badge');
         badge.after(imageSection);
+    }
+
+    if (Dessin.estTablette()) {
+        const drawBtn = document.createElement('button');
+        drawBtn.type = 'button';
+        drawBtn.className = 'dessiner-btn';
+        drawBtn.innerHTML = `${Dessin.icone('crayon')}Dessiner`;
+        drawBtn.addEventListener('click', () => {
+            const section = cardEl.querySelector('.current-card-images');
+            ouvrirFeuille(card, section ? parseInt(section.dataset.imgIndex) : 0);
+        });
+        cardEl.querySelector('.current-card-fields').before(drawBtn);
     }
 
     // Ease column
@@ -695,20 +714,39 @@ function drawConnectors(container) {
 }
 
 
+/** Ouvre la feuille de dessin (dessin.js) sur l'image affichée de la carte. */
+function ouvrirFeuille(card, indexImage) {
+    const enTexte = document.createElement('div');
+    enTexte.innerHTML = Object.values(card.texts || {}).join('\n\n');
+    Dessin.ouvrir({
+        id: card.card_id,
+        indexImage,
+        texte: enTexte.textContent.trim() || '(sans texte)',
+        image: (card.images || [])[indexImage],
+        intervalle: clampInterval(card.interval || 1),
+        max: MAX_INTERVAL,
+        presets: CHANGE_PRESETS,
+        noter: submitAnswer,
+    });
+}
+
+/** Renvoie false si la note n'a pas pu être enregistrée. */
 async function submitAnswer(action, interval) {
-    if (!reviewerCard) return;
+    if (!reviewerCard) return false;
     const card = reviewerCard;
     reviewerCard = null;
 
     const body = { card_id: card.card_id, action };
     if (action === 'change' && interval !== undefined) body.interval = interval;
 
+    let ok = false;
     try {
-        await fetch('/review_card', {
+        const res = await fetch('/review_card', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
         });
+        ok = res.ok;
     } catch (err) {
         console.error('practice: submitAnswer failed', err);
     }
@@ -725,6 +763,7 @@ async function submitAnswer(action, interval) {
         right.innerHTML = 'Sélectionne une carte';
         setView('grid');
     }
+    return ok;
 }
 
 // ── Keyboard ──────────────────────────────────────────────────────────────────

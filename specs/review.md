@@ -171,6 +171,11 @@ preview label, and moves the `.active` highlight onto the matching preset:
 
 **Escape** closes the editor and restores the `Change` button.
 
+### Drawing on a card (tablet)
+
+On a tablet, the current card also has a **Dessiner** button that opens a full-screen drawing
+sheet, from which the card can be answered. See [drawing.md](./drawing.md).
+
 ### Keyboard shortcuts (Practice)
 
 | Key | Effect |
