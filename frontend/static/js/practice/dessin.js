@@ -64,7 +64,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
         ${COULEURS.map(([c, nom], i) => `<button data-c="${i}" aria-label="${nom}"><i class="couleur" style="background:${c}"></i></button>`).join('')}<hr>
         <button data-a="vider" aria-label="Vider la feuille">${icone('vider')}</button>
       </div>
-      <div class="f-aide">Le stylet dessine. Deux doigts déplacent et zooment.<br>Une tape à deux doigts annule le dernier trait.</div>
+      <div class="f-aide">Le stylet dessine. Deux doigts déplacent et zooment.<br>Une tape à deux doigts annule, à trois doigts rétablit.<br>Frotter à trois doigts vide la feuille.</div>
     </div>`;
   document.body.append(f);
   const $ = s => f.querySelector(s);
@@ -144,12 +144,28 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
 
   // ── Stylet, souris et doigts ──
   const doigts = new Map();
-  let trait = null, stylet = null, glisse = null, geste = null, dernierStylet = -1e9;
+  let trait = null, stylet = null, glisse = null, geste = null, frotte = null, tape = null, dernierStylet = -1e9;
   const pos = e => { const r = zone.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const point = e => { const [x, y] = pos(e); return [(x - v.x) / v.z, (y - v.y) / v.z, e.pointerType === 'pen' ? e.pressure : .5]; };
   const cercle = e => { const [x, y] = pos(e), t = trait.taille * v.z; rond.hidden = false; rond.style.width = rond.style.height = t + 'px'; rond.style.transform = `translate(${x - t / 2}px,${y - t / 2}px)`; };
   const finGeste = () => { if (geste?.bouge) rendre(); geste = null; };
   const annuler = () => { if (d.traits.length) { d.refaits.push(d.traits.pop()); rendre(); etat(); } };
+  const vider = () => {
+    if (!d.traits.length || d.traits.at(-1).vide) return;
+    d.traits.push({ vide: true }); d.refaits = []; rendre(); etat();
+    aide.textContent = 'Feuille vidée. Une tape à deux doigts pour revenir en arrière.';
+    aide.hidden = false;
+    clearTimeout(vider.t); vider.t = setTimeout(() => { aide.hidden = true; }, 3000);
+  };
+  /** Trois doigts qui frottent de gauche à droite : deux changements de sens vident la feuille. */
+  const frotter = () => {
+    const x = [...doigts.values()].reduce((s, p) => s + p[0], 0) / doigts.size, ecart = x - frotte.x;
+    if (ecart * frotte.sens > 0) { frotte.x = x; return; }
+    if (Math.abs(ecart) < 20) return;
+    if (frotte.sens) frotte.retours++;
+    frotte.sens = Math.sign(ecart); frotte.x = x;
+    if (frotte.retours === 2) { frotte = null; vider(); }
+  };
   const retablir = () => { if (d.refaits.length) { d.traits.push(d.refaits.pop()); rendre(); etat(); } };
 
   zone.addEventListener('pointerdown', e => {
@@ -158,14 +174,17 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
     if (e.pointerType === 'touch') {
       // Paume : tout contact pendant ou juste après le stylet est ignoré.
       if (stylet !== null || performance.now() - dernierStylet < 400) return;
+      if (!doigts.size) tape = { debut: performance.now(), n: 0, depart: new Map() };
       doigts.set(e.pointerId, pos(e));
-      if (doigts.size === 2) geste = { debut: performance.now(), depart: [...doigts].map(([k, p]) => [k, p]), v0: { ...v }, bouge: false };
-      if (doigts.size > 2) finGeste();
+      if (tape) { tape.n = Math.max(tape.n, doigts.size); tape.depart.set(e.pointerId, pos(e)); }
+      if (doigts.size === 2) geste = { depart: [...doigts].map(([k, p]) => [k, p]), v0: { ...v }, bouge: false };
+      if (doigts.size > 2 && geste) { const { bouge, v0 } = geste; geste = null; if (bouge) { Object.assign(v, v0); rendre(); } }
+      frotte = doigts.size === 3 ? { x: [...doigts.values()].reduce((s, p) => s + p[0], 0) / 3, sens: 0, retours: 0 } : null;
       return;
     }
     if (stylet !== null || e.button > 0) return;
     if (geste?.bouge) finGeste();
-    doigts.clear(); geste = null; stylet = e.pointerId;
+    doigts.clear(); geste = frotte = tape = null; stylet = e.pointerId;
     try { zone.setPointerCapture(e.pointerId); } catch {}
     if (bouger) { glisse = { p: pos(e), dx: d.dx, dy: d.dy }; return; }
     const g = outil === 'gomme';
@@ -187,7 +206,10 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
       if (trait.points.length > n) tracer(trait, n);
       if (trait.gomme) cercle(e);
     } else if (doigts.has(e.pointerId)) {
-      doigts.set(e.pointerId, pos(e));
+      const p = pos(e), o = tape?.depart.get(e.pointerId);
+      doigts.set(e.pointerId, p);
+      if (o && Math.hypot(p[0] - o[0], p[1] - o[1]) >= 10) tape = null;
+      if (frotte) { frotter(); return; }
       if (!geste || doigts.size !== 2) return;
       const [[k1, a], [k2, b]] = geste.depart, A = doigts.get(k1), B = doigts.get(k2);
       if (!A || !B) return;
@@ -208,10 +230,15 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
       if (e.pointerType === 'pen') dernierStylet = performance.now();
       stylet = null; glisse = null; rond.hidden = true;
       if (trait) { finir(trait); d.traits.push(trait); d.refaits = []; trait = null; etat(); }
-    } else if (doigts.delete(e.pointerId) && geste) {
-      const tape = !geste.bouge && e.type === 'pointerup' && performance.now() - geste.debut < 300;
-      finGeste(); doigts.clear();
-      if (tape) annuler();
+    } else if (doigts.delete(e.pointerId)) {
+      frotte = null; finGeste();
+      if (e.type !== 'pointerup') tape = null;
+      if (doigts.size || !tape) return;
+      // Tous les doigts sont levés : c'est le plus grand nombre posé ensemble qui compte.
+      const { n, debut } = tape;
+      tape = null;
+      if (performance.now() - debut > 350) return;
+      if (n === 2) annuler(); else if (n === 3) retablir();
     }
   };
   zone.addEventListener('pointerup', lever);
@@ -232,7 +259,7 @@ function ouvrir({ id, indexImage = 0, texte, image, intervalle, max, presets, no
     fermer: quitter, annuler, retablir,
     texte: () => basculer('texte'), modele: () => basculer('modele'), change: () => basculer('change'),
     bouger: () => { bouger = !bouger; panneau(null); }, replacer: () => { d.dx = d.dy = 0; bouger = false; placer(); }, recadrer,
-    vider: () => { if (d.traits.length && !d.traits.at(-1).vide) { d.traits.push({ vide: true }); d.refaits = []; rendre(); } },
+    vider,
     moins: () => { jours = Math.max(1, jours - 1); }, plus: () => { jours = Math.min(max, jours + 1); },
     failed: () => repondre('failed', 1), maintain: () => repondre('maintain', intervalle), ok: () => repondre('change', jours),
   };

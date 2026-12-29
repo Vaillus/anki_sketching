@@ -51,6 +51,12 @@ rest is free paper.
 | one finger | nothing |
 | two fingers | pan and zoom |
 | two-finger tap | undo |
+| three-finger tap | redo |
+| three-finger scrub (side to side) | clears the sheet, undoable |
+
+A tap is judged once all fingers are up, by the most fingers that were down together, with none
+of them having moved, within 350 ms. A scrub is two changes of direction, each after at least 20 px, so a three-finger swipe alone
+does nothing. A short message confirms the clearing and recalls how to undo it.
 
 Touches that start while the stylus is down, or within 400 ms after, are ignored (palm).
 
