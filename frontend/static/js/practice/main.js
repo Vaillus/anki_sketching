@@ -716,7 +716,7 @@ function drawConnectors(container) {
 
 /** Ouvre la feuille de dessin (dessin.js) sur l'image affichée de la carte. */
 /** Exercices générés : clé en base → constructeur (voir specs/exercises.md). */
-const EXERCICES = { 'suite-de-boites': SuiteDeBoites };
+const EXERCICES = { 'suite-de-boites': SuiteDeBoites, ...ExercicesDeFormes };
 
 /** Enregistre le niveau ; renvoie false si le serveur ne l'a pas pris. */
 async function enregistrerNiveau(card, level) {

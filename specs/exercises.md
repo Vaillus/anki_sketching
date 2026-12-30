@@ -29,10 +29,10 @@ On a tablet, a stylus tap on the image does the same. The image is only an illus
 
 The sheet differs from an ordinary card's:
 
-- **Top bar**: `−` *Niveau n sur N* `+` replaces the card text and the `Modèle` panel. Undo, redo
-  and the three answers are unchanged.
-- **Bottom bar**: back to the previous example, show or hide the answer, replay the movement (once
-  the answer is shown), hidden edges, new example.
+- **Top bar**: `−` *Niveau n sur N* `+` replaces the card text and the `Modèle` panel. An exercise
+  with a single level shows its title there instead. Undo, redo and the three answers are unchanged.
+- **Bottom bar**: back to the previous example, show or hide the answer, new example, plus what is
+  specific to the exercise.
 - Two-finger pan and zoom, strokes, tools and gestures are those of the drawing sheet.
 
 A new example is generated on opening, on `Nouvelle suite`, and on a level change. Closing the sheet
@@ -57,10 +57,39 @@ number, not a cell of the grid. The gap between two boxes is always 18°.
 
 Each new example is the one, out of 12 generated, that differs most from the last 8.
 
+## Shape exercises
+
+Seven exercises share the same sheet: a set of figures to complete, all shown in black, with the
+answer in orange **under** the strokes. `Repères` shows or hides the construction lines of the
+answer (axes, or lines joining mirrored points).
+
+**No level by default.** Levels exist only where the difficulty really changes; otherwise the
+variety is mixed within one set.
+
+| Key | Card | Figures | Levels |
+|---|---|---|---|
+| `rectangles` | Ellipses dans des rectangles | 6 | none |
+| `trapezes` | Ellipses dans des trapèzes | 6 | *Droits*; *Dans tous les sens* |
+| `petits-axes` | Demi petits axes | 6 | *Ellipse libre*; *Passer par un point* |
+| `tour` | Tour d'ellipses | 1 | none |
+| `points` | Courbe reliant des points | 4 | none |
+| `miroir` | Courbe miroir | 2 | *Axe droit*; *Axe penché* |
+| `reflet` | Symmetry | 2 | *Rectangle au sol*; *De travers ou en L*; *Debout* |
+
+- **`trapezes`**: each trapezoid is a square turned in space and seen in perspective. The answer is
+  the projected inscribed circle.
+- **`petits-axes`**: the minor axis is given. When several drawings are right (level 1), the answer
+  is presented as an example, and `Un autre exemple` draws another one on the same axes.
+- **`tour`**: curved sides, a central axis and the horizon line `HL`. Ellipses are nearly flat near
+  `HL` and open up as they move away from it, upwards and downwards. Top and bottom are given.
+- **`points`**: a smooth curve through all the points; the answer is one possible curve.
+- **`reflet`**: a shape and an upright mirror in perspective; draw the reflection.
+
 ## Module map
 
 | Path | Role |
 |---|---|
 | `frontend/static/js/practice/suite-de-boites.js` | levels, generation, box rendering, sheet controls |
+| `frontend/static/js/practice/formes.js` | the seven shape exercises: levels, generation, rendering, sheet controls |
 | `frontend/static/js/practice/dessin.js` | the sheet; takes an `exercice` in place of an image |
 | `src/anki_sketching/api/routes.py` | `POST /card_level` |
