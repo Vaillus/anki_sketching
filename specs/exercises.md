@@ -71,7 +71,7 @@ variety is mixed within one set.
 | `rectangles` | Ellipses dans des rectangles | 6 | none |
 | `trapezes` | Ellipses dans des trapèzes | 6 | *Droits*; *Dans tous les sens* |
 | `petits-axes` | Demi petits axes | 6 | *Ellipse libre*; *Passer par un point* |
-| `tour` | Tour d'ellipses | 1 | none |
+| `tour` | Tour d'ellipses | 2 | none |
 | `points` | Courbe reliant des points | 4 | none |
 | `miroir` | Courbe miroir | 2 | *Axe droit*; *Axe penché* |
 | `reflet` | Symmetry | 2 | *Rectangle au sol*; *De travers ou en L*; *Debout* |
@@ -80,8 +80,9 @@ variety is mixed within one set.
   the projected inscribed circle.
 - **`petits-axes`**: the minor axis is given. When several drawings are right (level 1), the answer
   is presented as an example, and `Un autre exemple` draws another one on the same axes.
-- **`tour`**: curved sides, a central axis and the horizon line `HL`. Ellipses are nearly flat near
-  `HL` and open up as they move away from it, upwards and downwards. Top and bottom are given.
+- **`tour`**: a control exercise, not a perspective one. A central axis and two curved sides are
+  given; fill them with ellipses centred on the axis and touching both sides. The openness is free,
+  so the answer is an example. No horizon line.
 - **`points`**: a smooth curve through all the points; the answer is one possible curve.
 - **`reflet`**: a shape and an upright mirror in perspective; draw the reflection.
 

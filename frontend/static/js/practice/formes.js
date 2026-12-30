@@ -77,27 +77,26 @@ const dessinerAxe = (g, [t, a, q, p, ouvert], { x, y, R }, montre, voirAxes) => 
   if (voirAxes) trait(g, ORANGE, 1.5, segment(x, y, A, t + 90));
 };
 
-// ── Tour : [demi-largeur en haut, à l'horizon, en bas, hauteur de l'horizon, ouverture par unité]. Hauteurs de -1 (haut) à 1. ──
-const ETAGES = 13;
-const TOURS = [{ un: () => { const h = au(-.25, .2); return [au(.48, .7), au(.24, .36), au(.48, .7), h, au(.3, .38) / (1 + Math.abs(h))]; } }];
-const dessinerTour = (g, [haut, taille, bas, h, k], { x, y, R }, montre) => {
-  const S = R / 1.3, lieu = (u, v) => [x + S * u, y + S * v];
-  const largeur = v => { const d = v < h ? (h - v) / (1 + h) : (v - h) / (1 - h); return taille + ((v < h ? haut : bas) - taille) * d ** 1.8; };
+// ── Tour : [demi-largeur en haut, au milieu, en bas, ouverture de l'exemple]. Hauteurs de -1 (haut) à 1. ──
+const ETAGES = 11;
+const PROFILS = [   // sablier, tonneau, cône
+  () => [au(.5, .68), au(.22, .34), au(.5, .68)], () => [au(.26, .4), au(.52, .68), au(.26, .4)],
+  () => { const a = au(.22, .32), b = au(.55, .7); return Math.random() < .5 ? [a, (a + b) / 2 - .06, b] : [b, (a + b) / 2 - .06, a]; },
+];
+const ouvertureTour = () => au(.16, .38);
+const dessinerTour = (g, [haut, milieu, bas, q], { x, y, R }, montre) => {
+  const S = R / 1.25, lieu = (u, v) => [x + S * u, y + S * v];
+  const largeur = v => milieu + (bas - haut) / 2 * v + ((haut + bas) / 2 - milieu) * v * v;   // parabole passant par les trois largeurs
   const bord = m => Array.from({ length: 61 }, (_, i) => { const v = -1.12 + 2.24 * i / 60; return lieu(m * largeur(v), v); });
   trait(g, NOIR, 1.5, [lieu(0, -1.12), lieu(0, 1.12)]);
   trait(g, NOIR, 3, bord(-1)); trait(g, NOIR, 3, bord(1));
-  trait(g, NOIR, 2.5, [lieu(-taille - .14, h), lieu(taille + .3, h)]);
-  g.fillStyle = NOIR; g.font = 'bold 17px -apple-system,Helvetica,Arial,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText('HL', ...lieu(taille + .34, h));
-  // Deux flèches, comme sur l'image d'origine : l'ellipse s'ouvre dans ce sens.
-  for (const m of [-1, 1]) {
-    const [fx, f0] = lieu(-.95, h + m * .14), f1 = lieu(0, h + m * .62)[1];
-    trait(g, GRIS, 2, [[fx, f0], [fx, f1]]); trait(g, GRIS, 2, [[fx - 7, f1 - m * 11], [fx, f1], [fx + 7, f1 - m * 11]]);
-  }
+  if (!montre) return;
   for (let i = 0; i < ETAGES; i++) {
-    const v = -1 + 2 * i / (ETAGES - 1), a = largeur(v), donnee = !i || i === ETAGES - 1;
-    if (!donnee) for (const m of [-1, 1]) trait(g, NOIR, 1.5, [lieu(m * a - .025, v), lieu(m * a + .025, v)]);
-    if (donnee || montre) trait(g, donnee ? NOIR : ORANGE, donnee ? 2 : 2.5, ovale(...lieu(0, v), a * S, a * S * Math.abs(v - h) * k, 0), true);
+    const v = -.92 + 1.84 * i / (ETAGES - 1);
+    // Demi grand axe tel que l'ellipse touche les deux bords sans les couper.
+    let a = largeur(v);
+    for (let n = 0; n < 12; n++) { let m = 9; for (let t = -80; t <= 80; t += 4) m = Math.min(m, largeur(v + q * a * Math.sin(t * RAD)) / Math.cos(t * RAD)); a = (a + m) / 2; }
+    trait(g, ORANGE, 2.5, ovale(...lieu(0, v), a * S, q * a * S, 0), true);
   }
 };
 
@@ -194,8 +193,8 @@ const EXERCICES = [
   { id: 'petits-axes', nom: 'Petits axes', titre: 'Demi petits axes', aide: "Dessine une ellipse autour de chaque axe : son grand axe doit être bien perpendiculaire.", nombre: 6, NIVEAUX: AXES,
     libre: n => n === 1, varier: f => { f[1] = au(.5, .72); f[2] = au(.2, .75); },
     tirer: n => six(AXES[n - 1].un), dessiner: dessinerAxe },
-  { id: 'tour', nom: 'Tour', titre: "Tour d'ellipses", aide: "HL est la ligne d'horizon. Près d'elle, les ellipses sont presque plates ; plus tu montes ou descends, plus elles s'ouvrent.", nombre: 1, NIVEAUX: TOURS, sansReperes: true,
-    tirer: n => [TOURS[0].un()], dessiner: dessinerTour },
+  { id: 'tour', nom: 'Tour', titre: "Tour d'ellipses", aide: "Empile des ellipses de haut en bas : centrées sur l'axe, et qui touchent les deux bords.", nombre: 2, NIVEAUX: [{}],
+    sansReperes: true, libre: () => true, varier: f => { f[3] = ouvertureTour(); }, tirer: () => melange([...PROFILS]).slice(0, 2).map(f => [...f(), ouvertureTour()]), dessiner: dessinerTour },
 ];
 EXERCICES.push(
   { id: 'points', nom: 'Points', titre: 'Courbe reliant des points', aide: 'Fais passer une courbe fluide par tous les points.', nombre: 4, NIVEAUX: [{}],
