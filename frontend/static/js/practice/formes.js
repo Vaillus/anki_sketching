@@ -1,6 +1,6 @@
 /**
  * practice/formes.js — voir specs/exercises.md
- * Huit exercices de formes générés. Chacun a un ou plusieurs niveaux (seulement là où la
+ * Neuf exercices de formes générés. Chacun a un ou plusieurs niveaux (seulement là où la
  * difficulté change vraiment) et sait
  * tirer une planche (une liste de figures) puis dessiner une figure, avec ou sans sa réponse.
  * Un trapèze = un carré tourné dans l'espace et vu en perspective : [s, t, p, D].
@@ -263,6 +263,48 @@ const dessinerVolet = (g, figure, { x, y, w, h }, montre) => {
   VOLETS[sorte](g, f, { w, h, lieu: (u, v) => [x + u, y + 26 + v] }, montre, placer);
 };
 
+// ── Cube à compléter : [lacet, hauteur, roulis, D], angles en degrés, D = distance de l'œil en demi-côtés ──
+const longueur = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** Projette le cube. Le sommet proche est (1, 1, 1) ; un sommet est un masque de bits, 7 = le proche, 0 = le caché. */
+const projeter = ([lacet, haut, roulis, D]) => {
+  const [ca, sa, ce, se, cr, sr] = [lacet, haut, roulis].flatMap(a => [Math.cos(a * RAD), Math.sin(a * RAD)]);
+  return Array.from({ length: 8 }, (_, i) => {
+    const [X, Y, Z] = [1, 2, 4].map(b => i & b ? 1 : -1);
+    const x1 = ca * X - sa * Z, z1 = sa * X + ca * Z, y2 = ce * Y - se * z1, z2 = se * Y + ce * z1;
+    const k = D / (D - z2);
+    return [(cr * x1 - sr * y2) * k, -(sr * x1 + cr * y2) * k];
+  });
+};
+/** Les trois arêtes données, puis les six à trouver, rangées par direction : [départ, arrivée], l'arrivée étant plus loin. */
+const DONNEES = [1, 2, 4].map(b => [7, 7 ^ b]);
+const A_TROUVER = [1, 2, 4].flatMap(b => [1, 2, 4].filter(c => c !== b).map(c => [7 ^ c, 7 ^ c ^ b]));
+
+/** Un tirage est gardé si les trois faces se voient bien : ni arête minuscule, ni angle trop fermé ou presque plat. */
+const lisible = f => {
+  const P = projeter(f), l = DONNEES.map(([a, b]) => longueur(P[a], P[b])), t = DONNEES.map(([a, b]) => Math.atan2(P[b][1] - P[a][1], P[b][0] - P[a][0]) / RAD).sort((a, b) => a - b);
+  const angles = [t[1] - t[0], t[2] - t[1], 360 - t[2] + t[0]];
+  return Math.min(...l) > .42 * Math.max(...l) && Math.min(...angles) > 95 && Math.max(...angles) < 158;
+};
+const chercher = un => { for (;;) { const f = un(); if (lisible(f)) return f; } };
+/** Cubes posés, vus d'un peu haut à très haut, tournés plutôt à gauche ou plutôt à droite ; puis cubes penchés. */
+const pose = (a, b) => () => [au(a, b), au(14, 52), 0, au(6.5, 9.5)];
+const penche = (a, b) => () => [au(15, 75), au(14, 60), au(a, b), au(6.5, 9.5)];
+const tirerCubes = () => melange([pose(18, 45), pose(45, 72), penche(20, 160), penche(200, 340)].map(chercher));
+
+const dessinerCube = (g, f, { x, y, R }, montre, reperes) => {
+  const B = projeter(f), V = B.slice(1);   // le sommet caché ne compte pas dans le cadrage
+  const m = n => (Math.min(...V.map(q => q[n])) + Math.max(...V.map(q => q[n]))) / 2, mx = m(0), my = m(1);
+  const k = R * .8 / Math.max(...V.map(q => Math.hypot(q[0] - mx, q[1] - my))), P = B.map(q => [x + (q[0] - mx) * k, y + (q[1] - my) * k]);
+  if (montre && reperes) {   // chaque arête prolongée vers son point de fuite
+    g.setLineDash([3, 7]);
+    for (const [a, b] of [...DONNEES, ...A_TROUVER]) { const [p, q] = [P[a], P[b]], s = R * .62 / longueur(p, q); trait(g, ORANGE, 1.5, [q, [q[0] + (q[0] - p[0]) * s, q[1] + (q[1] - p[1]) * s]]); }
+    g.setLineDash([]);
+  }
+  if (montre) for (const [a, b] of A_TROUVER) trait(g, ORANGE, 3, [P[a], P[b]]);
+  for (const [a, b] of DONNEES) trait(g, NOIR, 2.5, [P[a], P[b]]);
+  point(g, P[7], 5);
+};
+
 const EXERCICES = [
   { id: 'echauffement', nom: 'Échauffement', titre: 'Master échauffement', aide: 'Complète les lignes avec des ronds et des ellipses qui touchent les bords.', nombre: 5, NIVEAUX: [{}],
     sansReperes: true, libre: () => true, tirer: () => ECHAUFFEMENT.map((v, i) => { const [sorte, ...f] = v.tirer(); return [sorte, i, ...f]; }), disposer: disposerEchauffement, dessiner: dessinerVolet },
@@ -277,6 +319,8 @@ const EXERCICES = [
     sansReperes: true, libre: () => true, varier: f => { f[3] = ouvertureTour(); }, tirer: () => melange([...PROFILS]).slice(0, 2).map(f => [...f(), ouvertureTour()]), dessiner: dessinerTour },
 ];
 EXERCICES.push(
+  { id: 'cube-coin', nom: 'Compléter le cube', titre: 'Compléter le cube', aide: 'Le point est le coin le plus proche de toi. Dessine les six arêtes qui manquent.', nombre: 4, NIVEAUX: [{}],
+    tirer: tirerCubes, dessiner: dessinerCube },
   { id: 'points', nom: 'Points', titre: 'Courbe reliant des points', aide: 'Fais passer une courbe fluide par tous les points.', nombre: 4, NIVEAUX: [{}],
     libre: () => true, sansReperes: true, tirer: () => melange([...COURBES]).slice(0, 4).map(f => f()), dessiner: dessinerCourbe },
   { id: 'miroir', nom: 'Miroir', titre: 'Courbe miroir', aide: "Dessine l'autre moitié, de l'autre côté de l'axe.", nombre: 2, NIVEAUX: MIROIRS,

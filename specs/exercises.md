@@ -59,15 +59,16 @@ Each new example is the one, out of 12 generated, that differs most from the las
 
 ## Shape exercises
 
-Eight exercises share the same sheet: a set of figures to complete, all shown in black, with the
+Nine exercises share the same sheet: a set of figures to complete, all shown in black, with the
 answer in orange **under** the strokes. `Repères` shows or hides the construction lines of the
-answer (axes, or lines joining mirrored points).
+answer (axes, lines joining mirrored points, or edges extended towards their vanishing points).
 
 **No level by default.** Levels exist only where the difficulty really changes; otherwise the
 variety is mixed within one set.
 
 | Key | Card | Figures | Levels |
 |---|---|---|---|
+| `cube-coin` | Compléter le cube | 4 | none |
 | `echauffement` | Master échauffement | 5 | none |
 | `rectangles` | Ellipses dans des rectangles | 6 | none |
 | `trapezes` | Ellipses dans des trapèzes | 6 | *Droits*; *Dans tous les sens* |
@@ -77,6 +78,9 @@ variety is mixed within one set.
 | `miroir` | Courbe miroir | 2 | *Axe droit*; *Axe penché* |
 | `reflet` | Symmetry | 2 | *Rectangle au sol*; *De travers ou en L*; *Debout* |
 
+- **`cube-coin`**: the corner nearest the viewer and its three edges are given; draw the six other
+  visible edges, making each set of parallel edges converge. Each set mixes two standing cubes seen
+  from above and two tilted ones. Draws where a face would be too thin to read are rejected.
 - **`echauffement`**: a warm-up sheet where only the lines are given, to fill with circles and
   ellipses touching the edges: circles between lines, ellipses between lines (side by side,
   overlapping, then on both sides of a curve), ellipses growing in a fan, small circles around a
@@ -97,6 +101,6 @@ variety is mixed within one set.
 | Path | Role |
 |---|---|
 | `frontend/static/js/practice/suite-de-boites.js` | levels, generation, box rendering, sheet controls |
-| `frontend/static/js/practice/formes.js` | the eight shape exercises: levels, generation, rendering, sheet controls |
+| `frontend/static/js/practice/formes.js` | the nine shape exercises: levels, generation, rendering, sheet controls |
 | `frontend/static/js/practice/dessin.js` | the sheet; takes an `exercice` in place of an image |
 | `src/anki_sketching/api/routes.py` | `POST /card_level` |
