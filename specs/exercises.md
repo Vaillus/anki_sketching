@@ -59,7 +59,7 @@ Each new example is the one, out of 12 generated, that differs most from the las
 
 ## Shape exercises
 
-Seven exercises share the same sheet: a set of figures to complete, all shown in black, with the
+Eight exercises share the same sheet: a set of figures to complete, all shown in black, with the
 answer in orange **under** the strokes. `Repères` shows or hides the construction lines of the
 answer (axes, or lines joining mirrored points).
 
@@ -68,6 +68,7 @@ variety is mixed within one set.
 
 | Key | Card | Figures | Levels |
 |---|---|---|---|
+| `echauffement` | Master échauffement | 5 | none |
 | `rectangles` | Ellipses dans des rectangles | 6 | none |
 | `trapezes` | Ellipses dans des trapèzes | 6 | *Droits*; *Dans tous les sens* |
 | `petits-axes` | Demi petits axes | 6 | *Ellipse libre*; *Passer par un point* |
@@ -76,6 +77,11 @@ variety is mixed within one set.
 | `miroir` | Courbe miroir | 2 | *Axe droit*; *Axe penché* |
 | `reflet` | Symmetry | 2 | *Rectangle au sol*; *De travers ou en L*; *Debout* |
 
+- **`echauffement`**: a warm-up sheet where only the lines are given, to fill with circles and
+  ellipses touching the edges: circles between lines, ellipses between lines (side by side,
+  overlapping, then on both sides of a curve), ellipses growing in a fan, small circles around a
+  large one, ellipses inside an ellipse. The large circle and the outer ellipse are given. The five
+  parts keep their place on the sheet; the answer is an example.
 - **`trapezes`**: each trapezoid is a square turned in space and seen in perspective. The answer is
   the projected inscribed circle.
 - **`petits-axes`**: the minor axis is given. When several drawings are right (level 1), the answer
@@ -91,6 +97,6 @@ variety is mixed within one set.
 | Path | Role |
 |---|---|
 | `frontend/static/js/practice/suite-de-boites.js` | levels, generation, box rendering, sheet controls |
-| `frontend/static/js/practice/formes.js` | the seven shape exercises: levels, generation, rendering, sheet controls |
+| `frontend/static/js/practice/formes.js` | the eight shape exercises: levels, generation, rendering, sheet controls |
 | `frontend/static/js/practice/dessin.js` | the sheet; takes an `exercice` in place of an image |
 | `src/anki_sketching/api/routes.py` | `POST /card_level` |

@@ -1,6 +1,6 @@
 /**
  * practice/formes.js — voir specs/exercises.md
- * Sept exercices de formes générés. Chacun a un ou plusieurs niveaux (seulement là où la
+ * Huit exercices de formes générés. Chacun a un ou plusieurs niveaux (seulement là où la
  * difficulté change vraiment) et sait
  * tirer une planche (une liste de figures) puis dessiner une figure, avec ou sans sa réponse.
  * Un trapèze = un carré tourné dans l'espace et vu en perspective : [s, t, p, D].
@@ -185,7 +185,87 @@ const dessinerReflet = (g, [lacet, haut, forme], { x, y, R }, montre, voirAxes) 
   if (voirAxes) donnee.forEach((q, i) => trait(g, ORANGE, 1.2, [ici(q), ici(reflet[i])]));
 };
 
+// ── Échauffement : la planche ne donne que les lignes, les ronds et les ellipses sont à dessiner ──
+/** Formes [u, v, s] entre les bords haut(u) et bas(u), qui touchent les deux. s : demi grand axe, q : ouverture,
+ *  t : angle du grand axe avec la verticale, k : 1 = côte à côte, moins = qui se chevauchent. */
+const remplir = (haut, bas, u0, u1, q, t = 0, k = 1, mini = 4) => {
+  const c = Math.cos(t * RAD), s = Math.sin(t * RAD), O = [];
+  for (let i = 0; i < 60; i++) { const a = Math.cos(6 * i * RAD), b = q * Math.sin(6 * i * RAD); O.push([a * s + b * c, -a * c + b * s]); }
+  const large = Math.max(...O.map(o => o[0])), norme = (x, y) => Math.hypot(x * s - y * c, (x * c + y * s) / q);
+  const tient = (u, r) => { let a = -1e9, b = 1e9; for (const [x, y] of O) { a = Math.max(a, haut(u + x * r) - y * r); b = Math.min(b, bas(u + x * r) - y * r); } return a <= b ? (a + b) / 2 : null; };
+  const poser = u => { let a = 0, b = 400; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; tient(u, m) === null ? b = m : a = m; } return [u, tient(u, a), a]; };
+  const out = [];
+  for (let u = u0; u < u1; u += .5) {
+    const f = poser(u), d = out.at(-1);
+    if (f[1] === null || f[2] < mini || u - f[2] * large < u0) continue;
+    if (u + f[2] * large > u1) { if (bas(u) - haut(u) < 1) continue; break; }
+    if (!d || norme(u - d[0], f[1] - d[1]) >= (f[2] + d[2]) * k) out.push(f);
+  }
+  return out;
+};
+const ECHAUFFEMENT = [
+  // Trois bandes : [ouverture, penché, hauteurs des deux premières, courbe : milieu, creux, ondulations, décalage]
+  { titre: 'Ronds', tirer: () => ['bandes', 1, 0, ...bandes()] },
+  { titre: 'Ellipses', tirer: () => ['bandes', au(.42, .6), au(12, 28), ...bandes()] },
+  { titre: 'Ellipses qui grandissent', tirer: () => ['eventail', signe(), au(22, 32), au(52, 64), au(.4, .6)] },
+  { titre: 'Petits ronds autour du grand', tirer: () => ['couronne', Math.round(au(13, 20))] },
+  { titre: "Ellipses dans l'ellipse", tirer: () => ['dedans', au(.55, .78), au(-22, 22), au(.24, .36)] },
+];
+const bandes = () => [au(.24, .31), au(.24, .31), au(.46, .54), signe() * au(.26, .34), au(.8, 1.3), au(-.12, .12)];
+const VOLETS = {
+  bandes(g, [q, t, h1, h2, m, creux, w, dec], { w: W, h: H, lieu }, montre, placer) {
+    const y1 = 8, y4 = H - 8, y2 = y1 + h1 * (y4 - y1), y3 = y2 + h2 * (y4 - y1), onde = u => y3 + (y4 - y3) * (m + creux * Math.cos((u / W * w + dec) * 2 * Math.PI));
+    trait(g, NOIR, 2, [lieu(0, 0), lieu(0, H)]);
+    for (const y of [y1, y2, y3, y4]) trait(g, NOIR, 2, [lieu(0, y), lieu(W, y)]);
+    trait(g, NOIR, 2, Array.from({ length: 81 }, (_, i) => lieu(W * i / 80, onde(W * i / 80))));
+    if (!montre) return;
+    for (const [a, b, k] of [[() => y1, () => y2, 1], [() => y2, () => y3, .55], [() => y3, onde, 1], [onde, () => y4, 1]])
+      for (const [u, v, s] of placer(a, b, 2, W, q, t, k)) trait(g, ORANGE, 2, ovale(...lieu(u, v), s, s * q, t - 90), true);
+  },
+  eventail(g, [sens, a1, a2, q], { w: W, h: H, lieu }, montre, placer) {
+    const L = Math.min(W, H), x0 = (W - sens * L) / 2, A = [0, a1, a2, 90], dir = (a, r, v = 0) => { const c = Math.cos(a * RAD), s = Math.sin(a * RAD); return lieu(x0 + sens * (r * c - v * s), r * s + v * c); };
+    for (const a of A) trait(g, NOIR, 2, [dir(a, 0), dir(a, L)]);
+    if (!montre) return;
+    A.slice(1).forEach((b, i) => {
+      const m = (A[i] + b) / 2, p = Math.tan((b - A[i]) / 2 * RAD);
+      for (const [u, v, s] of placer(u => -p * u, u => p * u, 6, L * .97, q)) trait(g, ORANGE, 2, ovale(...dir(m, u, v), s, s * q, sens > 0 ? m + 90 : 90 - m), true);
+    });
+  },
+  couronne(g, [n], { w: W, h: H, lieu }, montre, placer) {
+    const s = Math.sin(Math.PI / n), R = Math.min(W, H) / 2 * .98 * (1 - s) / (1 + s), r = R * s / (1 - s), C = [W / 2, H / 2];
+    trait(g, NOIR, 2, ovale(...lieu(...C), R, R, 0), true);
+    if (!montre) return;
+    trait(g, ORANGE, 2, ovale(...lieu(...C), r, r, 0), true);
+    for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n; trait(g, ORANGE, 2, ovale(...lieu(C[0] + (R + r) * Math.sin(a), C[1] - (R + r) * Math.cos(a)), r, r, 0), true); }
+  },
+  dedans(g, [q, t, o], { w: W, h: H, lieu }, montre, placer) {
+    const c = Math.cos(t * RAD), s = Math.sin(t * RAD), A = Math.min(W / 2 / 1.12, H / 2 / Math.hypot(s, q * c), H / 2 / Math.max(.01, 1.12 * Math.abs(s))) * .98, B = A * q;
+    const ici = (u, v) => lieu(W / 2 + u * c - v * s, H / 2 + u * s + v * c), bord = u => Math.abs(u) < A ? B * Math.sqrt(1 - u * u / A / A) : -1e3;
+    trait(g, NOIR, 2, ovale(...ici(0, 0), A, B, t), true); trait(g, NOIR, 1.5, [ici(-1.12 * A, 0), ici(1.12 * A, 0)]);
+    if (montre) for (const [u, v, r] of placer(u => -bord(u), bord, -A, A, o, 0, .72, B * .3)) trait(g, ORANGE, 2, ovale(...ici(u, v), r, r * o, t + 90), true);
+  },
+};
+/** Deux volets en haut et trois en bas ; en portrait, l'un sous l'autre puis trois plus petits. */
+const disposerEchauffement = ({ l, h }) => {
+  const g = 84, W = l - g - 24, bas = 70, H = h - bas - 8, e = 34;
+  const cases = W > H ? [[0, 0, .5, .54], [.5, 0, .5, .54], [0, .54, .34, .46], [.34, .54, .3, .46], [.64, .54, .36, .46]]
+    : [[0, 0, 1, .29], [0, .29, 1, .29], [0, .58, .5, .42], [.5, .58, .5, .21], [.5, .79, .5, .21]];
+  return cases.map(([a, b, w, k]) => ({ x: g + a * W, y: 8 + b * H, w: w * W - e, h: k * H - 40 }));
+};
+const calculees = new WeakMap();   // les formes de l'exemple ne sont calculées qu'une fois par planche et par taille
+const dessinerVolet = (g, figure, { x, y, w, h }, montre) => {
+  const [sorte, i, ...f] = figure;
+  let m = calculees.get(figure), n = 0;
+  if (m?.w !== w || m.h !== h) calculees.set(figure, m = { w, h, formes: [] });
+  const placer = (...a) => m.formes[n++] ||= remplir(...a);
+  g.fillStyle = '#6d6880'; g.font = '15px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif'; g.textBaseline = 'top';
+  g.fillText(ECHAUFFEMENT[i].titre, x, y);
+  VOLETS[sorte](g, f, { w, h, lieu: (u, v) => [x + u, y + 26 + v] }, montre, placer);
+};
+
 const EXERCICES = [
+  { id: 'echauffement', nom: 'Échauffement', titre: 'Master échauffement', aide: 'Complète les lignes avec des ronds et des ellipses qui touchent les bords.', nombre: 5, NIVEAUX: [{}],
+    sansReperes: true, libre: () => true, tirer: () => ECHAUFFEMENT.map((v, i) => { const [sorte, ...f] = v.tirer(); return [sorte, i, ...f]; }), disposer: disposerEchauffement, dessiner: dessinerVolet },
   { id: 'rectangles', nom: 'Rectangles', titre: 'Ellipses dans des rectangles', aide: "Dessine l'ellipse qui touche le milieu des quatre côtés.", nombre: 6, NIVEAUX: RECTANGLES,
     tirer: n => six(RECTANGLES[n - 1].un), dessiner: (g, f, p, m, a) => inscrite(g, rectangle(f, p), m, a) },
   { id: 'trapezes', nom: 'Trapèzes', titre: 'Ellipses dans des trapèzes', aide: 'Chaque trapèze est un carré vu en perspective. Dessine le cercle qui tient dedans.', nombre: 6, NIVEAUX: TRAPEZES,
@@ -285,7 +365,7 @@ class ExerciceDeFormes {
   dessiner(g, cadre) {
     if (!this.memo?.planche) return;
     g.save(); g.lineJoin = g.lineCap = 'round';
-    places(this.ex.nombre, cadre).forEach((p, i) => this.ex.dessiner(g, this.memo.planche.figures[i], p, this.montre, this.reperes));
+    (this.ex.disposer?.(cadre) || places(this.ex.nombre, cadre)).forEach((p, i) => this.ex.dessiner(g, this.memo.planche.figures[i], p, this.montre, this.reperes));
     g.restore();
   }
 }
